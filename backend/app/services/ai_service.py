@@ -156,6 +156,8 @@ def _deduplicate_evidence(evidence):
         if settings.chunk_size > 0
         else 0.0
     )
+    if overlap_ratio <= 0:
+        return [item for _, item in exact_retained]
 
     overlap_groups = []
     for ranked_item in exact_retained:
