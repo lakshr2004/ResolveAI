@@ -16,6 +16,186 @@ from app.config import settings
 CONFIDENCE_THRESHOLD = 0.50
 
 
+def _normalize_evidence_text(text):
+    import re
+
+    normalized = str(text or "").replace("\x00", " ").lower()
+    return re.sub(r"\s+", " ", normalized).strip()
+
+
+def _valid_citation(evidence):
+    document_name = evidence.get("document_name")
+    chunk_id = evidence.get("chunk_id")
+    text = evidence.get("text")
+
+    return (
+        isinstance(document_name, str)
+        and bool(document_name.strip())
+        and isinstance(chunk_id, str)
+        and bool(chunk_id.strip())
+        and isinstance(text, str)
+        and bool(text.strip())
+    )
+
+
+def _overlap_ratio(left, right):
+    left_metadata = left.get("metadata") or {}
+    right_metadata = right.get("metadata") or {}
+
+    left_start = left_metadata.get("start_word")
+    left_end = left_metadata.get("end_word")
+    right_start = right_metadata.get("start_word")
+    right_end = right_metadata.get("end_word")
+
+    if not all(
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        for value in (
+            left_start,
+            left_end,
+            right_start,
+            right_end,
+        )
+    ) or left_start < 0 or right_start < 0:
+        return 0.0
+
+    left_length = left_end - left_start
+    right_length = right_end - right_start
+    if left_length <= 0 or right_length <= 0:
+        return 0.0
+
+    intersection = max(
+        0,
+        min(left_end, right_end) - max(left_start, right_start),
+    )
+    if intersection <= 0:
+        return 0.0
+
+    return intersection / min(left_length, right_length)
+
+
+def _deduplicate_evidence(evidence):
+    """Remove redundant evidence while preserving original citations and rank."""
+
+    ranked_valid = []
+    for rank, item in enumerate(evidence):
+        if not isinstance(item, dict) or not _valid_citation(item):
+            continue
+
+        try:
+            score = max(0.0, min(1.0, float(item["score"])))
+        except (KeyError, TypeError, ValueError):
+            continue
+
+        retained = dict(item)
+        retained["score"] = score
+        ranked_valid.append((rank, retained))
+
+    chunk_representatives = {}
+    for rank, item in ranked_valid:
+        key = (
+            item["document_name"].strip(),
+            item["chunk_id"].strip(),
+        )
+        existing = chunk_representatives.get(key)
+        if existing is None:
+            chunk_representatives[key] = (rank, item)
+            continue
+
+        existing_rank, existing_item = existing
+        if (
+            item["score"] > existing_item["score"]
+        ):
+            chunk_representatives[key] = (min(existing_rank, rank), item)
+        elif item["score"] == existing_item["score"]:
+            chunk_representatives[key] = (min(existing_rank, rank), existing_item)
+
+    chunk_representatives_by_rank = sorted(
+        chunk_representatives.values(),
+        key=lambda ranked_item: ranked_item[0],
+    )
+
+    text_representatives = {}
+    exact_retained = []
+    for rank, item in chunk_representatives_by_rank:
+        key = (
+            item["document_name"].strip(),
+            _normalize_evidence_text(item["text"]),
+        )
+        existing = text_representatives.get(key)
+        if existing is None:
+            text_representatives[key] = (rank, item)
+            exact_retained.append((rank, item))
+            continue
+
+        existing_rank, existing_item = existing
+        if item["score"] > existing_item["score"]:
+            for index, (retained_rank, retained_item) in enumerate(exact_retained):
+                if retained_item is existing_item:
+                    exact_retained[index] = (
+                        min(existing_rank, rank),
+                        item,
+                    )
+                    text_representatives[key] = (
+                        min(existing_rank, rank),
+                        item,
+                    )
+                    break
+        elif (
+            item["score"] == existing_item["score"]
+            and rank < existing_rank
+        ):
+            for index, (retained_rank, retained_item) in enumerate(exact_retained):
+                if retained_item is existing_item:
+                    exact_retained[index] = (rank, item)
+                    text_representatives[key] = (rank, item)
+                    break
+
+    overlap_ratio = (
+        settings.chunk_overlap / settings.chunk_size
+        if settings.chunk_size > 0
+        else 0.0
+    )
+
+    overlap_groups = []
+    for ranked_item in exact_retained:
+        _, candidate = ranked_item
+        candidate_document = candidate["document_name"].strip()
+
+        joined_group = None
+        for group in overlap_groups:
+            representative_document = group[0][1]["document_name"].strip()
+            if representative_document != candidate_document:
+                continue
+
+            if all(
+                _overlap_ratio(candidate, existing) >= overlap_ratio
+                for _, existing in group
+            ):
+                joined_group = group
+                break
+
+        if joined_group is None:
+            overlap_groups.append([ranked_item])
+        else:
+            joined_group.append(ranked_item)
+
+    retained = []
+    for members in overlap_groups:
+        winner_rank = min(rank for rank, _ in members)
+        winner = min(
+            members,
+            key=lambda ranked_item: (
+                -ranked_item[1]["score"],
+                ranked_item[0],
+            ),
+        )
+        retained.append((winner_rank, winner[1]))
+
+    retained.sort(key=lambda ranked_item: ranked_item[0])
+    return [item for _, item in retained]
+
+
 def _safe_fallback(result, reason):
     """
     Clear unsafe persisted AI output and prepare human review.
@@ -120,13 +300,14 @@ def analyze_and_resolve(db: Session, ticket: Ticket):
 
     # Step 2: Retrieve relevant knowledge-base evidence.
     try:
-        evidence = [
+        thresholded_evidence = [
             item
             for item in search_chunks(
                 ticket.subject + " " + ticket.description
             )
             if item["score"] >= settings.similarity_threshold
         ]
+        evidence = _deduplicate_evidence(thresholded_evidence)
 
     except Exception:
         evidence = []
@@ -171,6 +352,11 @@ def analyze_and_resolve(db: Session, ticket: Ticket):
             classification,
             evidence,
         )
+
+        if evidence and not resolution.sources:
+            raise ValueError(
+                "LLM returned no citation sources for retrieved evidence"
+            )
 
         # Validate both resolution output and classification action.
         validation = validate_resolution(
@@ -267,10 +453,21 @@ def analyze_and_resolve(db: Session, ticket: Ticket):
 
         result.customer_response = resolution.customer_response
 
+        unique_sources = []
+        seen_sources = set()
+        for source in resolution.sources:
+            pair = (
+                source.document_name,
+                source.chunk_id,
+            )
+            if pair not in seen_sources:
+                seen_sources.add(pair)
+                unique_sources.append(source)
+
         result.sources = json.dumps(
             [
                 source.model_dump()
-                for source in resolution.sources
+                for source in unique_sources
             ],
             ensure_ascii=False,
         )

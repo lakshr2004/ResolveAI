@@ -2,9 +2,11 @@
 import hashlib
 import logging
 import re
+import sqlite3
 from pathlib import Path
 
 import fitz
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import KnowledgeDocument
@@ -18,6 +20,33 @@ from app.services.vector_store import (
 logger = logging.getLogger("resolveai")
 
 ALLOWED = {".pdf", ".txt", ".md"}
+
+
+def _is_content_hash_conflict(error: IntegrityError) -> bool:
+    original_error = error.orig
+    diagnostic = getattr(original_error, "diag", None)
+    constraint_name = getattr(diagnostic, "constraint_name", None)
+    sqlstate = (
+        getattr(original_error, "sqlstate", None)
+        or getattr(original_error, "pgcode", None)
+    )
+
+    content_hash_indexes = {
+        index.name
+        for index in KnowledgeDocument.__table__.indexes
+        if index.unique
+        and tuple(column.name for column in index.columns)
+        == ("content_hash",)
+    }
+
+    if constraint_name is not None:
+        return sqlstate == "23505" and constraint_name in content_hash_indexes
+
+    return (
+        isinstance(original_error, sqlite3.IntegrityError)
+        and str(original_error)
+        == "UNIQUE constraint failed: knowledge_documents.content_hash"
+    )
 
 
 def extract_text(filename: str, content: bytes) -> str:
@@ -99,7 +128,23 @@ def ingest_document(
     )
 
     db.add(doc)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError as error:
+        db.rollback()
+
+        if not _is_content_hash_conflict(error):
+            raise
+
+        existing = (
+            db.query(KnowledgeDocument)
+            .filter_by(content_hash=digest)
+            .first()
+        )
+        if existing is not None:
+            return existing, False
+
+        raise
 
     chunks = chunk_text(text)
 
@@ -131,10 +176,7 @@ def ingest_document(
                 delete_document_vectors(doc.document_id)
 
             except Exception:
-                logger.exception(
-                    "Qdrant cleanup failed for document ID: %s",
-                    doc.document_id,
-                )
+                logger.error("Qdrant cleanup failed")
 
         raise
 

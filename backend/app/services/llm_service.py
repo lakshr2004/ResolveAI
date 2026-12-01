@@ -140,6 +140,11 @@ escalation_reason must be a string or null.
         for e in evidence
     }
 
+    if evidence and not parsed.sources:
+        raise ValueError(
+            "LLM returned no citation sources for retrieved evidence"
+        )
+
     if any(
         (s.document_name, s.chunk_id) not in allowed
         for s in parsed.sources
