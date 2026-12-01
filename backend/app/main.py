@@ -99,10 +99,7 @@ async def lifespan(app: FastAPI):
     try:
         admin = bootstrap_admin(db)
 
-        logger.info(
-            "Admin bootstrap completed for: %s",
-            admin.email,
-        )
+        logger.info("Admin bootstrap completed")
     finally:
         db.close()
 
@@ -480,7 +477,7 @@ def system_status(
         database_status = "connected"
 
     except Exception:
-        logger.exception("Database health check failed")
+        logger.error("Database health check failed")
         database_status = "unavailable"
 
     # Qdrant connectivity check
@@ -489,7 +486,7 @@ def system_status(
         qdrant_status = "connected"
 
     except Exception:
-        logger.exception("Qdrant health check failed")
+        logger.error("Qdrant health check failed")
         qdrant_status = "unavailable"
 
     return {
@@ -537,7 +534,7 @@ def create_ticket(
     except Exception:
         db.rollback()
 
-        logger.exception("Ticket creation failed")
+        logger.error("Ticket creation failed")
 
         raise HTTPException(
             status_code=500,
@@ -673,7 +670,7 @@ def update_status(
     except Exception:
         db.rollback()
 
-        logger.exception("Ticket status update failed")
+        logger.error("Ticket status update failed")
 
         raise HTTPException(
             status_code=500,
@@ -769,7 +766,7 @@ def analyze(
 
     except Exception:
         db.rollback()
-        logger.exception("AI analysis failed for ticket %s", ticket_id)
+        logger.error("AI analysis failed")
         raise HTTPException(
             status_code=503,
             detail="AI analysis failed. Check Groq, embedding and Qdrant configuration.",
@@ -883,10 +880,7 @@ async def upload_document(
 
     except Exception:
         db.rollback()
-        logger.exception(
-            "Document ingestion failed: %s",
-            filename,
-        )
+        logger.error("Document ingestion failed")
         raise HTTPException(
             status_code=500,
             detail="Document ingestion failed. Check server logs.",
@@ -955,10 +949,7 @@ def delete_document(
 
     except Exception:
         db.rollback()
-        logger.exception(
-            "Document deletion failed: %s",
-            document_id,
-        )
+        logger.error("Document deletion failed")
         raise HTTPException(
             status_code=500,
             detail="Could not delete document vectors",
@@ -1002,7 +993,7 @@ def knowledge_search(
         }
 
     except Exception:
-        logger.exception("Knowledge search failed")
+        logger.error("Knowledge search failed")
         raise HTTPException(
             status_code=503,
             detail="Knowledge search unavailable; verify embedding model and Qdrant.",
@@ -1138,10 +1129,7 @@ def approve(
 
     except Exception:
         db.rollback()
-        logger.exception(
-            "Approval failed for ticket %s",
-            ticket_id,
-        )
+        logger.error("Approval failed")
         raise HTTPException(
             status_code=500,
             detail="Approval could not be saved",
@@ -1225,10 +1213,7 @@ def edit_response(
 
     except Exception:
         db.rollback()
-        logger.exception(
-            "Response editing failed for ticket %s",
-            ticket_id,
-        )
+        logger.error("Response editing failed")
         raise HTTPException(
             status_code=500,
             detail="Customer response could not be updated",
@@ -1329,10 +1314,7 @@ def reject_response(
 
     except Exception:
         db.rollback()
-        logger.exception(
-            "Response rejection failed for ticket %s",
-            ticket_id,
-        )
+        logger.error("Response rejection failed")
         raise HTTPException(
             status_code=500,
             detail="AI response could not be rejected",
@@ -1379,7 +1361,7 @@ def add_note(
 
     except Exception:
         db.rollback()
-        logger.exception("Internal note creation failed")
+        logger.error("Internal note creation failed")
         raise HTTPException(
             status_code=500,
             detail="Internal note could not be saved",

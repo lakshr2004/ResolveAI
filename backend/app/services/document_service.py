@@ -131,10 +131,7 @@ def ingest_document(
                 delete_document_vectors(doc.document_id)
 
             except Exception:
-                logger.exception(
-                    "Qdrant cleanup failed for document ID: %s",
-                    doc.document_id,
-                )
+                logger.error("Qdrant cleanup failed")
 
         raise
 
