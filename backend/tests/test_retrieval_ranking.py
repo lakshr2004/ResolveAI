@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 
+from app.config import settings
 from app.models import Ticket, TicketAIResult
 from app.schemas import Resolution
 from app.services.ai_service import (
@@ -403,7 +404,8 @@ def test_below_overlap_threshold_remains_independent():
     assert len(_deduplicate_evidence(evidence)) == 2
 
 
-def test_zero_overlap_remains_independent():
+def test_zero_overlap_remains_independent(monkeypatch):
+    monkeypatch.setattr(settings, "chunk_overlap", 0)
     evidence = [
         {
             "document_name": "technical_troubleshooting.md",
@@ -421,7 +423,12 @@ def test_zero_overlap_remains_independent():
         },
     ]
 
-    assert len(_deduplicate_evidence(evidence)) == 2
+    retained = _deduplicate_evidence(evidence)
+
+    assert [item["chunk_id"] for item in retained] == [
+        "chunk_0001",
+        "chunk_0002",
+    ]
 
 
 def test_higher_scoring_later_duplicate_wins_and_stays_at_earliest_rank():
