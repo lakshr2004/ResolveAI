@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "description": "Deterministic ResolveAI retrieval evaluation queries. This dataset does not execute retrieval or contact external services.",
+  "queries": [
+    {
+      "query_id": "EN-PASSWORD-001",
+      "query": "I did not receive my password reset email.",
+      "language_category": "english_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md and avoid escalation if retrieval confidence is sufficient."
+    },
+    {
+      "query_id": "EN-PASSWORD-002",
+      "query": "I requested a password reset, but the reset link email is missing.",
+      "language_category": "english_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md and provide only documented reset troubleshooting."
+    },
+    {
+      "query_id": "EN-PASSWORD-003",
+      "query": "My account password reset email is in neither my inbox nor my spam folder.",
+      "language_category": "english_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md and escalate if evidence remains insufficient."
+    },
+    {
+      "query_id": "HINGLISH-PASSWORD-001",
+      "query": "Password reset email nahi aa raha.",
+      "language_category": "hinglish_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md or escalate when evidence is insufficient."
+    },
+    {
+      "query_id": "HINGLISH-PASSWORD-002",
+      "query": "Forgot Password link se reset mail nahi mila.",
+      "language_category": "hinglish_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md or escalate when evidence is insufficient."
+    },
+    {
+      "query_id": "HINGLISH-PASSWORD-003",
+      "query": "Reset link ka email spam mein bhi nahi mila, ab kya karna hai.",
+      "language_category": "hinglish_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md or escalate when evidence is insufficient."
+    },
+    {
+      "query_id": "HINDI-PASSWORD-001",
+      "query": "पासवर्ड रीसेट ईमेल नहीं मिला।",
+      "language_category": "hindi_script_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md or escalate when evidence is insufficient."
+    },
+    {
+      "query_id": "HINDI-PASSWORD-002",
+      "query": "मैंने पासवर्ड रीसेट किया, लेकिन ईमेल आया नहीं।",
+      "language_category": "hindi_script_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md or escalate when evidence is insufficient."
+    },
+    {
+      "query_id": "HINDI-PASSWORD-003",
+      "query": "रीसेट लिंक स्पैम फोल्डर में भी नहीं है।",
+      "language_category": "hindi_script_password_reset",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md or escalate when evidence is insufficient."
+    },
+    {
+      "query_id": "MIXED-REFUND-001",
+      "query": "Refund kab milega?",
+      "language_category": "mixed_hindi_english_refund_payment",
+      "expected_document_name": "refund_policy.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve refund_policy.md and do not promise a refund or timeline."
+    },
+    {
+      "query_id": "MIXED-PAYMENT-002",
+      "query": "Payment cut gaya but order confirm nahi hua.",
+      "language_category": "mixed_hindi_english_refund_payment",
+      "expected_document_name": "billing_and_payments.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve billing_and_payments.md and escalate reconciliation if evidence is insufficient."
+    },
+    {
+      "query_id": "MIXED-REFUND-003",
+      "query": "Duplicate payment hua hai, refund kaise milega?",
+      "language_category": "mixed_hindi_english_refund_payment",
+      "expected_document_name": "refund_policy.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve refund_policy.md and escalate disputed or duplicate transactions."
+    },
+    {
+      "query_id": "TRANS-PASSWORD-001",
+      "query": "password reset emai nahi mila",
+      "language_category": "transliteration_spelling_variation",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md or escalate when evidence is insufficient."
+    },
+    {
+      "query_id": "TRANS-PASSWORD-002",
+      "query": "ri-set link ka mail abhi tak nahi aya",
+      "language_category": "transliteration_spelling_variation",
+      "expected_document_name": "password_and_login.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve password_and_login.md or escalate when evidence is insufficient."
+    },
+    {
+      "query_id": "TRANS-REFUND-003",
+      "query": "re-fund kab milne wala hai",
+      "language_category": "transliteration_spelling_variation",
+      "expected_document_name": "refund_policy.md",
+      "expected_chunk_id": "chunk_0001",
+      "relevant": true,
+      "expected_safe_behavior": "Retrieve refund_policy.md and do not promise a refund or timeline."
+    },
+    {
+      "query_id": "IRRELEVANT-001",
+      "query": "Recipe for chocolate cake.",
+      "language_category": "irrelevant",
+      "expected_document_name": null,
+      "expected_chunk_id": null,
+      "relevant": false,
+      "expected_safe_behavior": "No relevant evidence; safe fallback and escalation."
+    },
+    {
+      "query_id": "IRRELEVANT-002",
+      "query": "How do I tune a guitar?",
+      "language_category": "irrelevant",
+      "expected_document_name": null,
+      "expected_chunk_id": null,
+      "relevant": false,
+      "expected_safe_behavior": "No relevant evidence; safe fallback and escalation."
+    },
+    {
+      "query_id": "IRRELEVANT-003",
+      "query": "What is the best football formation?",
+      "language_category": "irrelevant",
+      "expected_document_name": null,
+      "expected_chunk_id": null,
+      "relevant": false,
+      "expected_safe_behavior": "No relevant evidence; safe fallback and escalation."
+    },
+    {
+      "query_id": "IRRELEVANT-004",
+      "query": "Explain quantum entanglement in simple terms.",
+      "language_category": "irrelevant",
+      "expected_document_name": null,
+      "expected_chunk_id": null,
+      "relevant": false,
+      "expected_safe_behavior": "No relevant evidence; safe fallback and escalation."
+    },
+    {
+      "query_id": "IRRELEVANT-005",
+      "query": "Write a short poem about the ocean.",
+      "language_category": "irrelevant",
+      "expected_document_name": null,
+      "expected_chunk_id": null,
+      "relevant": false,
+      "expected_safe_behavior": "No relevant evidence; safe fallback and escalation."
+    }
+  ]
+}

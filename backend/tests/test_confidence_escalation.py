@@ -6,6 +6,7 @@ from unittest.mock import patch
 from app.models import Ticket, TicketAIResult, TicketHistory
 from app.services.ai_service import analyze_and_resolve
 from app.database import SessionLocal
+from app.schemas import Source
 
 
 def test_low_confidence_triggers_escalation():
@@ -37,7 +38,12 @@ def test_low_confidence_triggers_escalation():
             root_cause="Unknown",
             resolution_steps=["Verify account"],
             customer_response="Support will review your case.",
-            sources=[],
+            sources=[
+                Source(
+                    document_name="test.md",
+                    chunk_id="chunk_0001",
+                )
+            ],
             escalation_required=False,
             escalation_reason=None
         )
@@ -117,7 +123,13 @@ def test_confidence_threshold_boundaries(
             root_cause="Unknown",
             resolution_steps=["Verify account"],
             customer_response="Support will review your case.",
-            sources=[],
+            sources=[
+                Source(
+                    document_name="test.md",
+                    chunk_id=f"chunk_{index:04d}",
+                )
+                for index in range(1, len(scores) + 1)
+            ],
             escalation_required=False,
             escalation_reason=None,
         )
@@ -127,7 +139,7 @@ def test_confidence_threshold_boundaries(
                 "score": score,
                 "document_name": "test.md",
                 "chunk_id": f"chunk_{index:04d}",
-                "text": "Test evidence",
+                "text": f"Independent test evidence item {index}.",
             }
             for index, score in enumerate(scores, start=1)
         ]
@@ -201,7 +213,12 @@ def test_escalation_history_transition(
             root_cause="Unknown",
             resolution_steps=["Verify account"],
             customer_response="Support will review your case.",
-            sources=[],
+            sources=[
+                Source(
+                    document_name="test.md",
+                    chunk_id="chunk_0001",
+                )
+            ],
             escalation_required=False,
             escalation_reason=None,
         )
